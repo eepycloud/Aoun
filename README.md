@@ -4,10 +4,12 @@ Graduation project connecting a Flutter app, a FastAPI/PostgreSQL backend, a Ran
 
 > Academic prototype. Not clinically validated and not for medical decisions.
 
-| | | |
-|:---:|:---:|:---:|
-| ![Patient home](images/screen1.png) | ![Chatbot](images/screen2.png) | ![Doctor view](images/screen3.png) |
-| Patient home | RAG chatbot | Doctor view |
+<p align="center">
+  <img src="in%20app/home.png" width="200" alt="Patient home">
+  <img src="in%20app/ai.png" width="200" alt="RAG chatbot">
+  <img src="in%20app/doctor.png" width="200" alt="Doctor view">
+  <img src="in%20app/alerts.png" width="200" alt="Alerts">
+</p>
 
 ## What it does
 
@@ -107,7 +109,8 @@ ml_service/              Model + OpenCV image-analysis API
 aoun_app/                Flutter application
 database/                Schema and migrations
 docs/                    Project documentation
-images/                  Screenshots
+images/                  Diagrams (architecture, ER, UML, use cases)
+in app/                  App screenshots
 ```
 
 ## Status

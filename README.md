@@ -1,91 +1,68 @@
-# Aoun (عون) — Cancer Patient Monitoring Prototype
+# Aoun (عون): Cancer Patient Monitoring Prototype
 
-An academic graduation project combining a Flutter app, FastAPI/PostgreSQL backend, Random Forest classifier, a Mistral-7B RAG chatbot, and experimental OpenCV image analysis.
+Graduation project connecting a Flutter app, a FastAPI/PostgreSQL backend, a Random Forest risk classifier, a local Mistral-7B RAG chatbot, and experimental OpenCV image analysis into one patient-monitoring workflow.
 
-The project demonstrates how these components can be connected in a patient-monitoring workflow. It is not clinically validated and should not be used to make medical decisions.
+> Academic prototype. Not clinically validated and not for medical decisions.
 
-## What is implemented
+| | | |
+|:---:|:---:|:---:|
+| ![Patient home](images/screen1.png) | ![Chatbot](images/screen2.png) | ![Doctor view](images/screen3.png) |
+| Patient home | RAG chatbot | Doctor view |
 
-| Component | Implementation and scope |
-| --- | --- |
-| Mobile app | Flutter screens for patient, doctor, and admin workflows |
-| Backend | FastAPI endpoints and PostgreSQL storage for profiles, symptoms, and alerts |
-| ML service | Random Forest predicts the dataset's High / Medium / Low labels from 23 symptom and risk-factor features |
-| Chatbot | Mistral-7B through Ollama, with ChromaDB retrieval over curated FAQ content and medical PDFs |
-| Feedback | Source weighting changes based on feedback; improvement in answer quality has not been established by a controlled evaluation |
-| Facial analysis | Experimental OpenCV image cues such as color statistics and eye geometry; these are not validated measures of illness |
-| Push notifications | Optional Firebase integration in the code; end-to-end delivery remains unverified |
+## What it does
 
-## Architecture and local operation
+| Component | Implementation |
+|---|---|
+| **Mobile app** | 13 Flutter screens across patient, doctor, and admin workflows |
+| **Backend** | FastAPI with PostgreSQL storage for profiles, symptoms, and alerts |
+| **Risk model** | Random Forest predicting High / Medium / Low labels from 23 symptom and risk-factor features |
+| **Chatbot** | Mistral-7B (Ollama) with ChromaDB retrieval over curated FAQ content and NCI/CancerCare PDFs, using all-MiniLM-L6-v2 embeddings |
+| **Feedback loop** | User feedback re-weights retrieval sources |
+| **Image analysis** | Experimental OpenCV cues such as colour statistics and eye geometry |
+| **Notifications** | Optional Firebase integration (not verified end to end) |
 
-```text
+## Architecture
+
+```
 Flutter app
-    | HTTP requests
+    | HTTP
     v
 FastAPI backend :8002 ---- PostgreSQL
-    |                 |
-    |                 +-- RAG retrieval / ChromaDB / local Ollama
-    +-- ML and image-analysis service :8001
-    +-- Optional Firebase cloud push integration
+    |
+    +-- RAG: ChromaDB + local Ollama (Mistral-7B)
+    +-- ML + image-analysis service :8001
+    +-- Optional Firebase push
 ```
 
-The backend, database, model, and Ollama services can be hosted locally. The app communicates with a backend; inference is not described as running entirely on the phone. Firebase push delivery is a cloud dependency when enabled. Patient information is exchanged with the configured backend, so the project does not claim that all information stays on the device.
+All core services (backend, database, model, LLM) can run locally. Inference does not run on the phone; the app talks to the configured backend.
 
-## Model experiment and evidence limits
+## Model results and limits
 
-The committed [training notebook](main.ipynb) reads an external file named `cancer_patient_data.csv`. Its saved output reports a 743,728-row input and a 148,746-row test portion. The notebook uses a stratified 80/20 split, fits the median imputer and scaler on the training portion, and compares Random Forest, XGBoost, and logistic regression.
+The training notebook (`main.ipynb`) compares Random Forest, XGBoost, and logistic regression with a stratified 80/20 split. Random Forest (100 trees, max depth 15) recorded **0.92 accuracy and 0.92 macro F1**.
 
-| Metric | Random Forest result recorded in the notebook |
-| --- | --- |
-| Accuracy | 0.9201 |
-| Macro precision | 0.9201 |
-| Macro recall | 0.9195 |
-| Macro F1 | 0.9198 |
+Treat this score as a historical project result, not a validated benchmark:
 
-The Random Forest configuration is 100 estimators, maximum depth 15, and random seed 42. These are historical notebook results, not a newly reproduced benchmark or evidence of clinical performance.
+- Project notes describe a ~1,000-record public Kaggle source expanded synthetically (SMOTE) to ~744K rows. These are not independent patients.
+- The expansion step and input CSV are not included, so it can't be confirmed that augmentation happened after the train/test split.
+- The labels are dataset labels, not validated clinical outcomes.
 
-Earlier project notes identified a 1,000-record public Kaggle source and described synthetic expansion with SMOTE. The expansion step and the input CSV are not included in the public notebook. Therefore:
+A defensible re-evaluation would split original records before augmentation and test on untouched data. Likewise, the feedback loop and OpenCV cues are working mechanisms, not proven improvements in answer quality or diagnostic signals.
 
-- The 743,728 rows must not be represented as 743,728 independently observed patients.
-- The published notebook does not establish that synthetic expansion occurred only after the train/test split, or that the test rows are independent of the expansion process.
-- The source dataset's clinical provenance is not verified here. These labels are not validated outcomes for monitoring patients during cancer treatment.
-- Reproducing the original source, documenting expansion, splitting original observations before augmentation, and evaluating on an untouched test set are required before claiming a reliable generalization result.
+## Running it locally
 
-The recorded score is retained for transparency. Current portfolio descriptions focus on the implemented system rather than an inflated patient count.
+The repo preserves the academic prototype. Model artifacts, the experiment CSV, and medical PDFs are not included, so a fresh clone needs setup first.
 
-## RAG and image analysis
-
-The chatbot retrieves FAQ and PDF passages with `all-MiniLM-L6-v2` embeddings and ChromaDB, then supplies context to `mistral:7b-instruct` through Ollama. The repository documents an initial knowledge base of 254 entries; this is a project snapshot, not a fixed guarantee for a fresh installation. Sources include curated FAQ material and NCI/CancerCare PDFs. Patient context and conversation memory are also used by the backend.
-
-Feedback adjusts retrieval weights. This is a reweighting mechanism, not proof that clinical correctness or response quality improves over time.
-
-The OpenCV module computes heuristic image cues. Face detection or successful orientation handling does not establish diagnostic accuracy. No clinical validation of the resulting wellness score is claimed.
-
-## Setup
-
-This repository preserves an academic prototype. The model artifacts, original experiment CSV, database credentials, and medical PDF files are not supplied as a complete reproducible bundle. A fresh clone needs configuration before the full app can run.
-
-### 1. Dependencies
-
-Use Python 3.11+, Flutter, PostgreSQL, and Ollama. From the repository root:
+**Requirements:** Python 3.11+, Flutter, PostgreSQL, Ollama
 
 ```bash
 git clone https://github.com/eepycloud/Aoun.git
 cd Aoun
 python -m venv .venv
-```
-
-Activate the environment with `.venv\Scripts\activate` on Windows, or `source .venv/bin/activate` on macOS/Linux, then install the service dependencies:
-
-```bash
+# Windows: .venv\Scripts\activate   |   macOS/Linux: source .venv/bin/activate
 python -m pip install -r backend/requirements.txt
 ```
 
-The training notebook additionally imports XGBoost, Matplotlib, and seaborn. It was written for Google Colab and mounts Google Drive; change those cells and the CSV path for another environment. Dependency versions are not pinned, so the original experiment environment is not fully reproduced by these instructions.
-
-### 2. Configure PostgreSQL
-
-Create a database and apply both SQL files with your PostgreSQL user:
+**1. Database**
 
 ```bash
 createdb -U postgres aoun_db
@@ -93,95 +70,50 @@ psql -U postgres -d aoun_db -f database/aoun_schema.sql
 psql -U postgres -d aoun_db -f database/chat_feedback_migration.sql
 ```
 
-Create a local `backend/.env` with your connection settings, for example:
+Create `backend/.env` (do not commit it):
 
-```dotenv
-DATABASE_URL=postgresql://postgres:YOUR_LOCAL_PASSWORD@localhost:5432/aoun_db
+```
+DATABASE_URL=postgresql://postgres:YOUR_PASSWORD@localhost:5432/aoun_db
 ML_SERVICE_URL=http://localhost:8001
 ```
 
-Do not commit your password. The fallback connection in `backend/database.py` uses port 8000, so set `DATABASE_URL` explicitly for your actual database port.
+**2. Model artifacts:** run `main.ipynb` (written for Colab; update the Drive and CSV paths), then copy `aoun_model.pkl`, `aoun_scaler.pkl`, `aoun_imputer.pkl`, `aoun_label_encoder.pkl`, and `aoun_features.csv` into `ml_service/`. All five must come from the same run. Never load pickle files from untrusted sources.
 
-### 3. Prepare the model artifacts
-
-Open [main.ipynb](main.ipynb), configure its input CSV, and run it only with data whose provenance you understand. Running it with a different source does not reproduce the saved 92% result. For a defensible new evaluation, split original observations before any augmentation and reserve the test set.
-
-Copy the generated files into `ml_service/`:
-
-```text
-aoun_model.pkl
-aoun_scaler.pkl
-aoun_imputer.pkl
-aoun_label_encoder.pkl
-aoun_features.csv
-```
-
-These files must come from the same training run. The ML service loads model artifacts at startup and cannot start without them. Never load pickle/joblib files from an untrusted source.
-
-### 4. Prepare Ollama and retrieval
-
-Start Ollama and fetch the model in another terminal:
+**3. Chatbot knowledge base**
 
 ```bash
 ollama serve
 ollama pull mistral:7b-instruct
+# place PDFs you're allowed to use in backend/knowledge_pdfs/
+cd backend && python ingest_pdfs.py
 ```
 
-Place the PDFs you are authorized to use in `backend/knowledge_pdfs/`, then ingest them:
+**4. Start everything** (separate terminals)
 
 ```bash
-cd backend
-python ingest_pdfs.py
+cd ml_service && python -m uvicorn ml_main:app --port 8001
+cd backend && python -m uvicorn backend_main:app --port 8002
+cd aoun_app && flutter pub get && flutter run
 ```
 
-Model and embedding downloads require an initial internet connection. The locally hosted services can then use those downloaded assets.
-
-### 5. Start the services
-
-In separate terminals with the virtual environment activated:
-
-```bash
-# From ml_service/
-python -m uvicorn ml_main:app --port 8001
-
-# From backend/
-python -m uvicorn backend_main:app --port 8002
-
-# From aoun_app/
-flutter pub get
-flutter run
-```
-
-Configure the API address in `aoun_app/lib/api_service.dart` for your emulator or device. A physical phone's localhost is not the backend computer. Bind the backend to an appropriate LAN interface only for a trusted development network.
-
-Leave Firebase disabled for local development. The backend skips push calls when no `FIREBASE_SERVER_KEY` is configured. The current push code is an unverified integration and should be reviewed before enabling it; no working production push delivery is claimed.
+Set the backend address in `aoun_app/lib/api_service.dart`. On a physical phone, `localhost` is the phone, not your computer. Leave Firebase off for local development; the backend skips push calls when `FIREBASE_SERVER_KEY` is not set.
 
 ## Repository layout
 
-```text
-main.ipynb                         Recorded ML experiment
-backend/
-  backend_main.py                  FastAPI backend
-  database.py                      Database connection
-  aoun_rag.py                      Retrieval and source weighting
-  chatbot_routes.py                Chatbot API and Ollama calls
-  ingest_pdfs.py                    PDF ingestion
-  requirements.txt                 Shared backend / ML dependencies
-ml_service/
-  ml_main.py                       Model and image-analysis API
-  wellness_analyzer.py             Experimental OpenCV analysis
-aoun_app/                          Flutter application
-database/
-  aoun_schema.sql                  Database schema
-  chat_feedback_migration.sql       Feedback schema migration
+```
+main.ipynb               ML experiment
+backend/                 FastAPI backend, RAG, chatbot routes, PDF ingestion
+ml_service/              Model + OpenCV image-analysis API
+aoun_app/                Flutter application
+database/                Schema and migrations
+docs/                    Project documentation
+images/                  Screenshots
 ```
 
-## Validation and remaining work
+## Status
 
-Earlier project notes recorded 19 of 20 manual black-box checks passing, with Firebase push delivery deferred. This is a historical manual-test summary, not a current automated test run. Wearable integration was also deferred.
+19 of 20 manual black-box test cases passed during the project; Firebase delivery and wearable integration were deferred. Future work: reproducible data preparation, dependency pinning, authentication review, automated end-to-end tests, and clinical validation.
 
-Further work includes reproducible data preparation and model evaluation, clinical validation, authentication and authorization review, dependency pinning, and end-to-end notification tests. The application is an academic prototype, not a production medical service.
+## License
 
-## License and data
-
-The original project documentation states MIT licensing for the code, but this repository does not include a standalone license file. Dataset and PDF rights remain with their respective sources. The experiment CSV and real-world patient EHR data are not distributed as part of this repository.
+MIT for the code. Dataset and PDF rights remain with their sources. The experiment CSV and any patient data are not distributed.
